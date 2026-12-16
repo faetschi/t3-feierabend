@@ -4,7 +4,24 @@ function startWebBim(defaults, port) {
   const key = "t3-bim:config:1";
   let notify;
   const load = () => JSON.parse(localStorage.getItem(key)) ?? defaults;
+  const configured = new Set(defaults?.routes.map((r) => String(r.stopId)));
   const request = createTransit(async (path) => {
+    if (path.startsWith("monitor?stopId=")) {
+      const ids = new URLSearchParams(path.split("?")[1]).getAll("stopId");
+      if (ids.every((id) => configured.has(id))) {
+        const cached = await fetch("/t3-bim-monitor.json", {
+          cache: "no-store",
+        });
+        if (
+          cached.ok &&
+          cached.headers.get("content-type")?.includes("application/json")
+        ) {
+          const stamp = Date.parse(cached.headers.get("last-modified"));
+          if (Date.now() - stamp < defaults.refreshSeconds * 3000)
+            return cached;
+        }
+      }
+    }
     let response;
     try {
       response = await fetch(

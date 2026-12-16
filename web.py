@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -58,6 +59,7 @@ def patch(client, bundle):
         if TAG.encode() in original:
             atomic_write(index, original.replace(TAG.encode(), b""))
         script.unlink(missing_ok=True)
+        (client / "t3-bim-monitor.json").unlink(missing_ok=True)
         return
     if original.count(b"</body>") != 1 or b"t3code:" not in original:
         raise ValueError("Unrecognized T3 client. No changes made.")
@@ -114,9 +116,25 @@ class Relay(BaseHTTPRequestHandler):
             pass
 
 
+def snapshot(client, defaults):
+    """Serve the configured platforms through T3 even without port forwarding."""
+    ids = list(dict.fromkeys(r["stopId"] for r in defaults["routes"]))
+    try:
+        data = transit.monitors({"stopId": ids})
+        atomic_write(client / "t3-bim-monitor.json", json.dumps(data).encode())
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        print("Default departures unavailable:", error, file=sys.stderr, flush=True)
+
+
 def serve():
     settings = json.loads(SETTINGS.read_text())
-    with ThreadingHTTPServer(("127.0.0.1", settings["port"]), Relay) as server:
+    defaults = settings["defaults"]
+    next_refresh = 0
+    pending = None
+    with (
+        ThreadPoolExecutor(max_workers=1) as pool,
+        ThreadingHTTPServer(("127.0.0.1", settings["port"]), Relay) as server,
+    ):
         server.timeout = 0.5
         server.origins = set()
         current = None
@@ -136,9 +154,18 @@ def serve():
                         current = (client, port)
                         last_error = None
                 except (OSError, ValueError, KeyError) as error:
+                    current = None
                     if str(error) != last_error:
                         print("Waiting for T3:", error, file=sys.stderr, flush=True)
                         last_error = str(error)
+            if (
+                defaults
+                and current
+                and time.monotonic() >= next_refresh
+                and (pending is None or pending.done())
+            ):
+                next_refresh = time.monotonic() + defaults["refreshSeconds"]
+                pending = pool.submit(snapshot, current[0], defaults)
             server.handle_request()
 
 
