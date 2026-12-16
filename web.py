@@ -1,6 +1,7 @@
 """Install a reversible, local-only T3 web client add-on and Wiener Linien data relay."""
 
 import argparse
+import csv
 import json
 import re
 import shutil
@@ -60,6 +61,7 @@ def patch(client, bundle):
             atomic_write(index, original.replace(TAG.encode(), b""))
         script.unlink(missing_ok=True)
         (client / "t3-bim-monitor.json").unlink(missing_ok=True)
+        (client / "t3-bim-catalog.json").unlink(missing_ok=True)
         return
     if original.count(b"</body>") != 1 or b"t3code:" not in original:
         raise ValueError("Unrecognized T3 client. No changes made.")
@@ -116,11 +118,44 @@ class Relay(BaseHTTPRequestHandler):
             pass
 
 
+def catalog(client):
+    """Keep the public stop directory on the same origin as the T3 page."""
+    target = client / "t3-bim-catalog.json"
+    try:
+        if target.is_file() and time.time() - target.stat().st_mtime < 21600:
+            return
+        tables = {}
+        for name in ("linien", "haltepunkte", "fahrwegverlaeufe"):
+            path = f"doku/ogd/wienerlinien-ogd-{name}.csv"
+            tables[path] = transit.get(path)
+        stops = tables["doku/ogd/wienerlinien-ogd-haltepunkte.csv"]
+        stations = {
+            s["StopID"]: s["DIVA"]
+            for s in csv.DictReader(stops.splitlines(), delimiter=";")
+            if s["DIVA"]
+        }
+        atomic_write(
+            target,
+            json.dumps(
+                {"tables": tables, "stations": stations}, ensure_ascii=False
+            ).encode(),
+        )
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        print("Station catalog unavailable:", error, file=sys.stderr, flush=True)
+
+
 def snapshot(client, defaults):
     """Serve the configured platforms through T3 even without port forwarding."""
     ids = list(dict.fromkeys(r["stopId"] for r in defaults["routes"]))
     try:
-        data = transit.monitors({"stopId": ids})
+        params = {"stopId": ids}
+        directory = client / "t3-bim-catalog.json"
+        if len(ids) == 1 and directory.exists():
+            station = json.loads(directory.read_text())["stations"].get(str(ids[0]))
+            if station:
+                params = {"diva": station}
+        data = transit.monitors(params)
+        data["station"] = params.get("diva")
         atomic_write(client / "t3-bim-monitor.json", json.dumps(data).encode())
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print("Default departures unavailable:", error, file=sys.stderr, flush=True)
@@ -131,8 +166,9 @@ def serve():
     defaults = settings["defaults"]
     next_refresh = 0
     pending = None
+    next_catalog = 0
     with (
-        ThreadPoolExecutor(max_workers=1) as pool,
+        ThreadPoolExecutor(max_workers=2) as pool,
         ThreadingHTTPServer(("127.0.0.1", settings["port"]), Relay) as server,
     ):
         server.timeout = 0.5
@@ -152,12 +188,16 @@ def serve():
                             for host in ("localhost", "127.0.0.1")
                         }
                         current = (client, port)
+                        next_catalog = next_refresh = 0
                         last_error = None
                 except (OSError, ValueError, KeyError) as error:
                     current = None
                     if str(error) != last_error:
                         print("Waiting for T3:", error, file=sys.stderr, flush=True)
                         last_error = str(error)
+            if current and time.monotonic() >= next_catalog:
+                pool.submit(catalog, current[0])
+                next_catalog = time.monotonic() + 300
             if (
                 defaults
                 and current

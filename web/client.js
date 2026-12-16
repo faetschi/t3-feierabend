@@ -4,24 +4,46 @@ function startWebBim(defaults, port) {
   const key = "t3-bim:config:1";
   let notify;
   const load = () => JSON.parse(localStorage.getItem(key)) ?? defaults;
-  const configured = new Set(defaults?.routes.map((r) => String(r.stopId)));
-  const request = createTransit(async (path) => {
-    if (path.startsWith("monitor?stopId=")) {
-      const ids = new URLSearchParams(path.split("?")[1]).getAll("stopId");
-      if (ids.every((id) => configured.has(id))) {
-        const cached = await fetch("/t3-bim-monitor.json", {
-          cache: "no-store",
-        });
-        if (
-          cached.ok &&
-          cached.headers.get("content-type")?.includes("application/json")
-        ) {
-          const stamp = Date.parse(cached.headers.get("last-modified"));
-          if (Date.now() - stamp < defaults.refreshSeconds * 3000)
-            return cached;
-        }
+  let directory;
+  async function localData(path) {
+    if (path.startsWith("doku/")) {
+      if (!directory || Date.now() - directory.time > 21600000) {
+        directory = {
+          time: Date.now(),
+          data: fetch("/t3-bim-catalog.json")
+            .then((r) => r.json())
+            .catch(() => {
+              directory = null;
+              return null;
+            }),
+        };
       }
+      const table = (await directory.data)?.tables[path];
+      return table ? new Response(table) : null;
     }
+    if (!defaults?.routes?.length) return null;
+    const cached = await fetch("/t3-bim-monitor.json", { cache: "no-store" });
+    const stamp = Date.parse(cached.headers.get("last-modified"));
+    if (
+      !cached.ok ||
+      !cached.headers.get("content-type")?.includes("application/json") ||
+      !(Date.now() - stamp < defaults.refreshSeconds * 3000)
+    )
+      return null;
+    const params = new URLSearchParams(path.split("?")[1]);
+    const data = await cached.clone().json();
+    if (params.has("diva"))
+      return data.station === params.get("diva") ? cached : null;
+    const ids = new Set(
+      data.data.monitors.map((m) =>
+        String(m.locationStop.properties.attributes.rbl),
+      ),
+    );
+    return params.getAll("stopId").every((id) => ids.has(id)) ? cached : null;
+  }
+  const request = createTransit(async (path) => {
+    const local = await localData(path).catch(() => null);
+    if (local) return local;
     let response;
     try {
       response = await fetch(
