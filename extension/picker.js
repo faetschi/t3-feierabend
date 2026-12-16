@@ -1,4 +1,4 @@
-(async () => {
+async function mountBim(bridge) {
   const selector =
     '[data-workspace-area="composer"][data-chat-composer-overlay]:not([inert])';
   const host = document.createElement("t3-bim");
@@ -57,16 +57,17 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
   root.append(css, bar, panel);
   for (const event of ["pointerdown", "click", "keydown", "keyup"])
     root.addEventListener(event, (e) => e.stopPropagation());
-  let config = (await chrome.storage.local.get("config")).config ?? {
+  let config = (await bridge.load()) ?? {
     refreshSeconds: 5,
     lateAfterSeconds: 60,
     routes: [],
   };
+  let feedError;
   let rows = [],
     timer,
     version = 0;
   async function ask(action, params = {}) {
-    const response = await chrome.runtime.sendMessage({ action, ...params });
+    const response = await bridge.request({ action, ...params });
     if (response.error) throw Error(response.error);
     return response.result;
   }
@@ -116,7 +117,7 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
           ? { scheduled: "Timetable only", late: "Delayed", on: "On time" }[
               trip.status
             ]
-          : "No current departure";
+          : feedError || "No current departure";
         group.append(marker);
       }
       group.append(element("small", "MIN"));
@@ -141,9 +142,15 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     if (document.hidden || !host.isConnected || !config.routes.length) return;
     try {
       const fresh = await ask("departures", { config });
-      if (id === version) rows = fresh;
-    } catch {
-      if (id === version) rows = [];
+      if (id === version) {
+        rows = fresh;
+        feedError = undefined;
+      }
+    } catch (error) {
+      if (id === version) {
+        rows = [];
+        feedError = error.message;
+      }
     }
     if (id === version) {
       draw();
@@ -154,6 +161,7 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     }
   }
   function mount() {
+    if (document.querySelector("t3-bim") && !host.isConnected) return;
     const target = document.querySelector(selector);
     host.toggleAttribute(
       "dark",
@@ -186,14 +194,12 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     draw();
     poll();
   });
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.config) {
-      config = changes.config.newValue;
-      panel.hidePopover();
-      rows = [];
-      draw();
-      poll();
-    }
+  bridge.subscribe((next) => {
+    config = next;
+    if (panel.matches(":popover-open")) panel.hidePopover();
+    rows = [];
+    draw();
+    poll();
   });
   mount();
   function screen(title, index, back) {
@@ -227,7 +233,7 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     return content;
   }
   async function save(next) {
-    await chrome.storage.local.set({ config: next });
+    await bridge.save(next);
     if (panel.matches(":popover-open")) panel.hidePopover();
   }
   const normalize = (s) =>
@@ -453,4 +459,4 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     );
     content.replaceChildren(label, field, message, actions);
   }
-})();
+}

@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "t3-bim · Wiener Linien",
+  "name": "t3-bim \u00b7 Wiener Linien",
   "description": "Pick up to four Vienna tram, U-Bahn or bus connections in T3 Code.",
   "version": "0.1.0",
   "permissions": ["storage"],
   "host_permissions": ["https://www.wienerlinien.at/*"],
-  "background": { "service_worker": "worker.js" },
+  "background": {
+    "service_worker": "worker.js"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -15,7 +17,7 @@
         "https://127.0.0.1/*"
       ],
       "include_globs": ["*://localhost:3773/*", "*://127.0.0.1:3773/*"],
-      "js": ["picker.js"],
+      "js": ["picker.js", "browser.js"],
       "css": ["layout.css"]
     }
   ]

@@ -13,12 +13,18 @@ function worker(fetch) {
       },
     },
   };
-  vm.runInNewContext(fs.readFileSync("extension/worker.js", "utf8"), {
-    chrome,
-    fetch,
-    AbortSignal,
-    URLSearchParams,
-  });
+  vm.runInNewContext(
+    fs.readFileSync("extension/transit.js", "utf8") +
+      "\n" +
+      fs.readFileSync("extension/worker.js", "utf8"),
+    {
+      importScripts: () => {},
+      chrome,
+      fetch,
+      AbortSignal,
+      URLSearchParams,
+    },
+  );
   return (message) => new Promise((resolve) => listener(message, {}, resolve));
 }
 test("Filters stations by line and normalizes duplicate service patterns", async () => {

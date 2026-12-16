@@ -1,0 +1,215 @@
+"""Install a reversible, local-only T3 web client add-on and Wiener Linien data relay."""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from t3_bim import config, transit
+from t3_bim.process import HOME, Worker
+
+ROOT = Path(__file__).resolve().parent
+APP = HOME / "tools/t3-bim-web"
+RUNTIME = HOME / "runtime/versions"
+service = Worker(APP / "web.py")
+SETTINGS = APP / "settings.json"
+TAG = '<script defer src="/t3-bim.js" data-t3-bim></script>'
+MARKER = b"/* t3-bim managed web client */"
+CATALOG = re.compile(
+    r"/doku/ogd/wienerlinien-ogd-(linien|haltepunkte|fahrwegverlaeufe)\.csv"
+)
+MONITOR = re.compile(
+    r"/monitor\?(?:diva=[0-9]{8}|stopId=[0-9]{1,6}(?:&stopId=[0-9]{1,6}){0,3})"
+)
+
+
+def active_client():
+    info = json.loads((HOME / "userdata/server-runtime.json").read_text())
+    binary = Path(f"/proc/{int(info['pid'])}/exe").resolve(strict=True)
+    if binary.name != "t3" or binary.parent.parent != RUNTIME.resolve():
+        raise ValueError("Expected the T3 CLI binary in T3CODE_HOME/runtime/versions")
+    client = binary.parent / "client"
+    if client.is_symlink() or not (client / "index.html").is_file():
+        raise ValueError("Expected the T3 CLI web client directory")
+    return client, int(info["port"])
+
+
+def atomic_write(path, data):
+    with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(data)
+    tmp = Path(tmp.name)
+    tmp.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
+    tmp.replace(path)
+
+
+def patch(client, bundle):
+    index = client / "index.html"
+    script = client / "t3-bim.js"
+    original = index.read_bytes()
+    if script.exists() and not script.read_bytes().startswith(MARKER):
+        raise ValueError("Existing t3-bim.js is not managed by this installer")
+    if bundle is None:
+        if TAG.encode() in original:
+            atomic_write(index, original.replace(TAG.encode(), b""))
+        script.unlink(missing_ok=True)
+        return
+    if original.count(b"</body>") != 1 or b"t3code:" not in original:
+        raise ValueError("Unrecognized T3 client. No changes made.")
+    atomic_write(script, bundle)
+    if TAG.encode() not in original:
+        atomic_write(index, original.replace(b"</body>", TAG.encode() + b"</body>"))
+
+
+def build(defaults, port):
+    css = (ROOT / "extension/layout.css").read_text()
+    files = ["extension/transit.js", "extension/picker.js", "web/client.js"]
+    js = "\n".join((ROOT / path).read_text() for path in files)
+    return (
+        MARKER
+        + f"""
+(()=>{{
+const style=document.createElement("style");
+style.textContent={json.dumps(css)};
+document.head.append(style);
+{js}
+startWebBim({json.dumps(defaults)}, {port});
+}})();
+""".encode()
+    )
+
+
+class Relay(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        origin = self.headers.get("Origin")
+        if origin not in self.server.origins:
+            return self.send_error(403)
+        if not (CATALOG.fullmatch(self.path) or MONITOR.fullmatch(self.path)):
+            return self.send_error(404)
+        try:
+            body = transit.get(self.path[1:]).encode()
+            status = 200
+        except (OSError, ValueError, subprocess.SubprocessError):
+            body = b"Data unavailable"
+            status = 502
+        self.send_response(status)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            # A hidden or reloaded tab may abandon an in-flight response.
+            pass
+
+
+def serve():
+    settings = json.loads(SETTINGS.read_text())
+    with ThreadingHTTPServer(("127.0.0.1", settings["port"]), Relay) as server:
+        server.timeout = 0.5
+        server.origins = set()
+        current = None
+        last_error = None
+        check_at = 0
+        while not service.stopping.exists():
+            if time.monotonic() >= check_at:
+                check_at = time.monotonic() + 3
+                try:
+                    client, port = active_client()
+                    if (client, port) != current:
+                        patch(client, (APP / "bundle.js").read_bytes())
+                        server.origins = {
+                            f"http://{host}:{port}"
+                            for host in ("localhost", "127.0.0.1")
+                        }
+                        current = (client, port)
+                        last_error = None
+                except (OSError, ValueError, KeyError) as error:
+                    if str(error) != last_error:
+                        print("Waiting for T3:", error, file=sys.stderr, flush=True)
+                        last_error = str(error)
+            server.handle_request()
+
+
+def install(args):
+    if not shutil.which("curl") or not 1024 <= args.port <= 65535:
+        raise ValueError("Requires curl and a relay port between 1024 and 65535")
+    client, port = active_client()
+    if port == args.port:
+        raise ValueError("Relay port must differ from T3 port")
+    if args.config:
+        from dataclasses import asdict
+
+        defaults = asdict(config.load(args.config))
+    elif SETTINGS.exists():
+        defaults = json.loads(SETTINGS.read_text())["defaults"]
+    else:
+        defaults = None
+    bundle = build(defaults, args.port)
+    APP.mkdir(exist_ok=True, parents=True)
+    service.stop()
+    (APP / "t3_bim").mkdir(exist_ok=True)
+    for name in (
+        "web.py",
+        "t3_bim/__init__.py",
+        "t3_bim/config.py",
+        "t3_bim/transit.py",
+        "t3_bim/process.py",
+    ):
+        shutil.copyfile(ROOT / name, APP / name)
+    atomic_write(APP / "bundle.js", bundle)
+    atomic_write(SETTINGS, json.dumps(dict(port=args.port, defaults=defaults)).encode())
+    service.start()
+    for _ in range(40):
+        if (
+            (client / "t3-bim.js").exists()
+            and (client / "t3-bim.js").read_bytes() == bundle
+            and TAG.encode() in (client / "index.html").read_bytes()
+        ):
+            print(f"Installed. Forward localhost:{args.port} if needed and reload T3.")
+            return
+        time.sleep(0.1)
+    raise RuntimeError(f"Check {service.log}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "command", choices=["install", "start", "run", "stop", "uninstall"]
+    )
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--port", default=3774, type=int)
+    args = parser.parse_args()
+    if args.command == "install":
+        install(args)
+    elif not SETTINGS.exists():
+        parser.error("Run python3 web.py install from the repository first")
+    elif args.command == "run":
+        service.run(serve)
+    elif args.command == "start":
+        service.start()
+    else:
+        service.stop()
+        if args.command == "uninstall":
+            for client in RUNTIME.glob("*/client"):
+                if (client / "t3-bim.js").exists() and (
+                    client / "t3-bim.js"
+                ).read_bytes().startswith(MARKER):
+                    patch(client, None)
+            SETTINGS.unlink()
+            (APP / "bundle.js").unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    main()

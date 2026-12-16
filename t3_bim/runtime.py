@@ -1,6 +1,5 @@
 """Publish an independent environment theme and manage one worker per T3 home."""
 
-import fcntl
 import json
 import os
 import subprocess
@@ -11,16 +10,16 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import config, render, transit
+from .process import HOME, Worker
 
-HOME = Path(os.environ.get("T3CODE_HOME", Path.home() / ".t3")).expanduser().resolve()
 APP = HOME / "tools/t3-bim"
 SETTINGS = APP / "config.json"
 PROGRAM = APP / "t3-bim"
 THEMES = HOME / "userdata/themes"
 OUTPUT = THEMES / "t3-bim.json"
-LOCK = APP / "worker.lock"
-STOP = APP / "stop"
-LOG = APP / "worker.log"
+service = Worker(PROGRAM)
+running = service.running
+stop = service.stop
 NAME = "T3 Bim · Wiener Linien"
 ERRORS = (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError)
 
@@ -59,15 +58,6 @@ def publish(settings, rows):
     Path(tmp.name).replace(OUTPUT)
 
 
-def running():
-    with LOCK.open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return True
-        return False
-
-
 def server_active():
     try:
         pid = json.loads((HOME / "userdata/server-runtime.json").read_text())["pid"]
@@ -78,42 +68,41 @@ def server_active():
 
 
 def worker():
-    with LOCK.open("a") as lock:
+    service.run(_poll)
+
+
+def _poll():
+    last_error = None
+    active = False
+    while not service.stopping.exists():
+        started = time.monotonic()
+        interval = 5
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return
-        last_error = None
-        active = False
-        while not STOP.exists():
-            started = time.monotonic()
-            interval = 5
-            try:
-                settings = config.load(SETTINGS)
-                if server_active():
-                    interval = settings.refreshSeconds
-                    rows = transit.departures(
-                        transit.fetch(settings), settings, datetime.now(UTC)
-                    )
-                    publish(settings, rows)
-                    active = True
-                elif active:
+            settings = config.load(SETTINGS)
+            if server_active():
+                interval = settings.refreshSeconds
+                rows = transit.departures(
+                    transit.fetch(settings), settings, datetime.now(UTC)
+                )
+                publish(settings, rows)
+                active = True
+            elif active:
+                publish(settings, [[] for _ in settings.routes])
+                active = False
+            last_error = None
+        except ERRORS as error:
+            if str(error) != last_error:
+                print(time.ctime(), error, file=sys.stderr, flush=True)
+                last_error = str(error)
+            # Publish dashes immediately on outages. Bad settings expire via CSS.
+            if active:
+                active = False
+                try:
                     publish(settings, [[] for _ in settings.routes])
-                    active = False
-                last_error = None
-            except ERRORS as error:
-                if str(error) != last_error:
-                    print(time.ctime(), error, file=sys.stderr, flush=True)
-                    last_error = str(error)
-                # Publish dashes immediately on outages. Bad settings expire via CSS.
-                if active:
-                    active = False
-                    try:
-                        publish(settings, [[] for _ in settings.routes])
-                    except ERRORS:
-                        pass
-            while not STOP.exists() and time.monotonic() - started < interval:
-                time.sleep(0.2)
+                except ERRORS:
+                    pass
+        while not service.stopping.exists() and time.monotonic() - started < interval:
+            time.sleep(0.2)
 
 
 def start():
@@ -121,29 +110,4 @@ def start():
         return
     settings = config.load(SETTINGS)
     publish(settings, [[] for _ in settings.routes])
-    STOP.unlink(missing_ok=True)
-    with LOG.open("a") as log:
-        proc = subprocess.Popen(
-            [sys.executable, str(PROGRAM), "run"],
-            cwd=APP,
-            start_new_session=True,
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=log,
-        )
-    for _ in range(50):
-        time.sleep(0.1)
-        if running():
-            return
-        if proc.poll() is not None:
-            break
-    raise RuntimeError(f"Could not start worker. See {LOG}")
-
-
-def stop():
-    STOP.touch()
-    for _ in range(80):
-        if not running():
-            return
-        time.sleep(0.1)
-    raise RuntimeError("Worker is still running")
+    service.start()
