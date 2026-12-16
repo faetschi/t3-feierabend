@@ -47,40 +47,47 @@ def line_color(route):
     )
 
 
-def badge(routes, rows, dark, columns):
+def badge(routes, rows, dark, columns, show_direction=False):
+    extra = 88 if show_direction else 0
     ink, muted = ("#eef0f4", "#bac2ce") if dark else ("#252f40", "#526074")
     groups = []
     for index, (route, trips) in enumerate(zip(routes, rows, strict=True)):
         row, col = divmod(index, columns)
         count = min(columns, len(routes) - row * columns)
-        x = (columns - count + col) * 246
+        x = (columns - count + col) * (246 + extra)
         divider = f'<path d="M-12 5v16" stroke="{muted}" opacity=".55"/>' if col else ""
         markers = "".join(
             departure_marker(
-                *(trips[i] if i < len(trips) else (None, "scheduled")), pos, dark
+                *(trips[i] if i < len(trips) else (None, "scheduled")),
+                pos + extra,
+                dark,
             )
             for i, pos in enumerate((149, 185))
         )
         box = max(21, len(route.line) * 8 + 9)
-        label = escape(route.label)
+        text = route.label + (
+            " → " + route.direction.split(",")[0] if show_direction else ""
+        )
+        label = escape(text)
         fit = (
-            f'textLength="{116 - box}" lengthAdjust="spacingAndGlyphs"'
-            if len(route.label) * 7 > 116 - box
+            f'textLength="{116 + extra - box}" lengthAdjust="spacingAndGlyphs"'
+            if len(text) * 7 > 116 + extra - box
             else ""
         )
         groups.append(f"""<g transform="translate({x} {row * 28})">{divider}
           <rect y="3" width="{box}" height="20" rx="5" fill="{line_color(route)}"/>
           <text x="{box / 2}" y="17" text-anchor="middle" font-weight="700" fill="white">{escape(route.line)}</text>
           <text x="{box + 8}" y="17" font-weight="600" {fit}>{label}</text>
-          {markers}<text x="222" y="17" text-anchor="end" font-size="10" fill="{muted}">MIN</text>
+          {markers}<text x="{222 + extra}" y="17" text-anchor="end" font-size="10" fill="{muted}">MIN</text>
         </g>""")
-    width, height = dimensions(len(routes), columns)
+    width, height = dimensions(len(routes), columns, show_direction)
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}"><g fill="{ink}" font-family="Arial,sans-serif" font-size="12">{"".join(groups)}</g></svg>'
     return 'url("data:image/svg+xml,' + quote(svg, safe="") + '")'
 
 
-def dimensions(n, columns):
-    return columns * 246 - 24, 28 * ((n + columns - 1) // columns)
+def dimensions(n, columns, show_direction):
+    extra = 88 if show_direction else 0
+    return columns * (246 + extra) - 24, 28 * ((n + columns - 1) // columns)
 
 
 def stylesheet(config, rows, stamp):
@@ -97,15 +104,15 @@ def stylesheet(config, rows, stamp):
 }}
 """
     for columns in sorted({1, min(2, n), n}):
-        width, height = dimensions(n, columns)
+        width, height = dimensions(n, columns, config.showDirection)
         css += f"""
 @media (min-width: {0 if columns == 1 else width + 390}px) {{
   {selector} {{ padding-bottom: {height}px; }}
   {selector}::after {{
     width: min({width}px, calc(100% - 16px)); height: {height}px;
-    background-image: {badge(config.routes, rows, False, columns)};
+    background-image: {badge(config.routes, rows, False, columns, config.showDirection)};
   }}
-  .dark {selector}::after {{ background-image: {badge(config.routes, rows, True, columns)}; }}
+  .dark {selector}::after {{ background-image: {badge(config.routes, rows, True, columns, config.showDirection)}; }}
 }}
 """
     return css

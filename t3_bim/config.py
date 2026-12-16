@@ -36,8 +36,11 @@ class Config:
     baseTheme: str | None = None
     refreshSeconds: int = 5
     lateAfterSeconds: int = 60
+    showDirection: bool = False
 
     def __post_init__(self):
+        if type(self.showDirection) is not bool:
+            raise TypeError("showDirection must be true or false")
         if not 1 <= len(self.routes) <= 4:
             raise ValueError("Choose one to four routes")
         if self.baseTheme is not None and (

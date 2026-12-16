@@ -63,6 +63,20 @@ class Routes(unittest.TestCase):
         with self.assertRaises(ValueError):
             transit.departures(data, self.c, now + timedelta(minutes=2))
 
+    def test_optional_direction(self):
+        route = config.Route(113, "D", "Nußdorf, Beethovengang", "Plößlgasse")
+        rows = [[(2, "on")]]
+        hidden = unquote(render.stylesheet(config.Config((route,)), rows, 0))
+        shown = unquote(
+            render.stylesheet(config.Config((route,), showDirection=True), rows, 0)
+        )
+        self.assertNotIn("Nußdorf", hidden)
+        self.assertIn("Plößlgasse → Nußdorf", shown)
+        self.assertNotIn("Beethovengang", shown)
+        self.assertIn("translate(237 0)", shown)
+        with self.assertRaises(TypeError):
+            config.Config((route,), showDirection="false")
+
     def test_layout(self):
         rows = [[(0, "on"), (12, "late")], [], [], []]
         for dark in (True, False):

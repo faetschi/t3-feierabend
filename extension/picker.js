@@ -32,7 +32,7 @@ button,input,textarea{font:inherit;color:inherit;background:none;border:none;bor
 button{cursor:pointer;white-space:nowrap}button:hover{background:var(--hover)}button:focus-visible,input:focus,textarea:focus{outline:2px solid #5186db}
 .badge,.badge:hover{background:var(--line);font-weight:bold;min-width:22px;padding:3px 6px;border-radius:5px;color:white}
 .badge:hover{filter:brightness(1.16)}
-.stop{font-weight:600;max-width:145px;overflow:hidden;text-overflow:ellipsis;padding:3px}
+.stop{font-weight:600;max-width:min(300px,50vw);overflow:hidden;text-overflow:ellipsis;padding:3px}
 .time{position:relative;text-align:center;min-width:28px;font-size:13px;font-weight:bold}
 .time.on:before,.time.late:before{content:'';position:absolute;left:0;top:0;width:6px;height:6px;background:radial-gradient(circle at 100% 100%,transparent 1px,currentColor 1px 2px,transparent 2px 4px,currentColor 4px 5.5px,transparent 5.5px);color:var(--good)}
 .time.late:before{color:var(--bad)}
@@ -40,6 +40,8 @@ button{cursor:pointer;white-space:nowrap}button:hover{background:var(--hover)}bu
 small,.scheduled,.secondary{color:var(--sub)}
 .panel{position:fixed;inset:auto 12px 40px auto;margin:0;width:min(342px,96vw);max-height:80vh;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 12px 44px #0003}
 .heading{justify-content:space-between;font-size:14px;font-weight:bold;margin-bottom:8px}
+label{display:flex;align-items:center;gap:6px;margin:6px 0 12px}
+input[type=checkbox]{width:auto;margin:0}
 input,textarea{border:1px solid var(--border);width:100%;padding:9px;margin:2px 0 10px}
 textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
 .list{max-height:42vh;overflow:auto;display:grid;gap:3px}
@@ -95,7 +97,9 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
       group.append(
         badge(r, () => chooseLine(i)),
         button(
-          r.label,
+          config.showDirection
+            ? r.label + " → " + r.direction.split(",")[0]
+            : r.label,
           () => chooseStop(i, r.line),
           "stop",
           r.label + " → " + r.direction,
@@ -355,6 +359,29 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     const field = element("textarea");
     field.value = JSON.stringify(config, null, 2);
     field.spellcheck = false;
+    const toggle = element("input");
+    toggle.type = "checkbox";
+    toggle.checked = config.showDirection === true;
+    const label = element("label");
+    label.append(toggle, "Show direction");
+    toggle.onchange = () => {
+      try {
+        const data = JSON.parse(field.value);
+        data.showDirection = toggle.checked;
+        field.value = JSON.stringify(data, null, 2);
+      } catch {
+        toggle.checked = !toggle.checked;
+        field.reportValidity();
+      }
+    };
+    field.oninput = () => {
+      try {
+        toggle.checked = JSON.parse(field.value).showDirection === true;
+        field.setCustomValidity("");
+      } catch {
+        field.setCustomValidity("Enter valid JSON first.");
+      }
+    };
     const message = element(
       "div",
       "Paste or copy up to four routes. Saved in this browser.",
@@ -380,10 +407,16 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
                     "refreshSeconds",
                     "lateAfterSeconds",
                     "baseTheme",
+                    "showDirection",
                   ].includes(key),
               )
             )
               throw Error("Unknown configuration key.");
+            if (
+              "showDirection" in next &&
+              typeof next.showDirection !== "boolean"
+            )
+              throw Error("showDirection must be true or false");
             if (!Array.isArray(next.routes) || next.routes.length > 4)
               throw Error("Expected up to four routes.");
             for (const r of next.routes)
@@ -418,6 +451,6 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
         "primary",
       ),
     );
-    content.replaceChildren(field, message, actions);
+    content.replaceChildren(label, field, message, actions);
   }
 })();
