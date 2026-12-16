@@ -1,12 +1,23 @@
 # t3-bim · Wiener Linien
 
-See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. Pick each line, stop and direction independently. The display refreshes every five seconds by default.
+You are an Software Engineer, you daily-drive T3 Code
+
+You just barely missed the Bim when leaving work. You are angry because this is inefficient.
+
+# NO MORE!
+
+See the next departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. 
+
+- Pick each line, stop and direction independently. 
+- The display refreshes every five seconds by default.
 
 ![Four example connections in the T3 composer, with a red or green signal beside each live countdown](docs/connections.png)
 
-**Use the [browser extension](#browser-extension) for clickable controls.** It works with your existing T3 theme and needs no server changes. The [optional Python helper](#optional-python-helper) publishes a read-only display through T3 environment themes for browsers where you cannot install an extension. Pick one installation method.
+**Use the [browser extension](#browser-extension) for clickable controls.** It works with your existing T3 theme and needs no server changes. The [optional Python helper](#optional-python-helper) publishes a read-only display through T3 environment themes for browsers where you cannot install an extension. 
 
-## Browser extension
+Pick one installation method:
+
+## 1. Browser extension
 
 1. Download this repository with **Code → Download ZIP** and extract it, or clone it. Keep the extracted folder on the computer running your browser.
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge, enable **Developer mode**, choose **Load unpacked**, and select the **extension** directory containing [manifest.json](extension/manifest.json). If you received the extension-only ZIP, select its extracted directory.
@@ -71,7 +82,7 @@ Paste this into **⋯** or use it as the helper's `config.json`. See [example.js
 
 The extension and helper use separate settings. Copy the JSON manually to move between them. The extension hides the helper's strip in the same composer. Stop the helper if you no longer need its background requests.
 
-## Optional Python helper
+## 2. Optional Python helper
 
 Run these commands **on the T3 server** from the extracted repository root. You need Python 3.11+, curl, a Unix environment with file locking, and a T3 Code CLI supporting [environment themes](https://t3.codes/docs/appearance). Check with `t3 theme show`. No pip install or admin access is required.
 
