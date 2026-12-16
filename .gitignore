@@ -1,0 +1,7 @@
+__pycache__/
+.ruff_cache/
+.venv/
+config.json
+*.pyz
+*.log
+.DS_Store

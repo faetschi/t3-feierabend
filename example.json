@@ -1,0 +1,11 @@
+{
+  "baseTheme": null,
+  "refreshSeconds": 5,
+  "lateAfterSeconds": 60,
+  "routes": [
+    {"stopId": 4111, "line": "U1", "direction": "Leopoldau", "label": "Stephansplatz"},
+    {"stopId": 1212, "line": "38", "direction": "Grinzing", "label": "Schottentor"},
+    {"stopId": 2915, "line": "1A", "direction": "Schottentor U", "label": "Stephansplatz"},
+    {"stopId": 4906, "line": "U3", "direction": "Ottakring", "label": "Stephansplatz"}
+  ]
+}
