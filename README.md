@@ -69,11 +69,46 @@ This unofficial integration adds a script tag to the installed T3 web client and
 
 Rerun the install command to update. To remove it, run `python3 web.py uninstall` and refresh T3. Your selections stay in the browser.
 
+#### Start Feierabend with T3
+
+After installing, save this launcher as `~/.local/bin/t3-with-feierabend`. It starts the helper and passes your arguments to the T3 CLI.
+
+```sh
+#!/bin/sh
+set -eu
+
+t3_state_dir=${T3CODE_HOME:-"$HOME/.t3"}
+feierabend="$t3_state_dir/tools/t3-feierabend-web/web.py"
+
+if [ -f "$feierabend" ]; then
+    if ! python3 "$feierabend" start; then
+        printf '%s\n' 'Feierabend could not start. Continuing with T3.' >&2
+    fi
+else
+    printf '%s\n' 'Feierabend is not installed for this T3 data directory.' >&2
+fi
+
+exec t3 "$@"
+```
+
+Make it executable once, then use the launcher whenever you start T3.
+
+```sh
+chmod +x ~/.local/bin/t3-with-feierabend
+~/.local/bin/t3-with-feierabend serve --port 3773
+```
+
+If T3 is already running, start the helper on its own and refresh the chat tab.
+
+```sh
+python3 "${T3CODE_HOME:-$HOME/.t3}/tools/t3-feierabend-web/web.py" start
+```
+
 #### Devcontainers
 
 Forward **3773** for T3 and **3774** for the data relay. If the picker opens but directions fail to load, use **VS Code → Ports → Forward a Port** and make sure local port `3774` maps to container port `3774`.
 
-For future starts, persist `~/.t3` and merge these entries into your existing `devcontainer.json`.
+To start Feierabend automatically when VS Code starts the container, persist `~/.t3` and merge these entries into your existing `devcontainer.json`. Use **Dev Containers → Rebuild Container** once to apply the updated configuration to an existing container. Then start T3 as usual.
 
 ```json
 {
