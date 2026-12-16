@@ -1,10 +1,10 @@
 # Bim-Driven-Development
 
-You work in Vienna. You use T3 Code every day. You adopted AI to save time.
+You work in Vienna. You use T3 Code every day. You adopted **AI to save time**.
 
 Now you're spending that time waiting for the next tram because you left work too late.
 
-**No more!**
+# **No more!**
 
 With **t3-feierabend**, you’ll never miss your ride home again. See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. Times refresh every five seconds by default.
 
