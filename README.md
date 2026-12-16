@@ -1,8 +1,10 @@
-# t3-bim · Wiener Linien
+# t3-bim
 
-You use T3 Code every day. You leave work and watch your Bim pull away.
+You work in Vienna. You use T3 Code every day. You leave work and BARELY miss Bim, wasting 10 minutes of your life waiting for the next one.
 
-**No more!** See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your chat. Times refresh every five seconds by default.
+# **No more!** 
+
+With t3-bim, you will never miss your ride home again. It shows the next departures for up to four Vienna public transport trams, U-Bahn lines or buses in the bottom-right corner of your T3 Chat. Times refresh every five seconds by default.
 
 ![Four connections with live departure times in T3 Code](docs/connections.png)
 
@@ -10,7 +12,9 @@ You use T3 Code every day. You leave work and watch your Bim pull away.
 
 Point your agent at this README for a quick install. You can paste this into T3 Code.
 
-> Install t3-bim using this README. Check my setup and use the direct web integration if supported. Keep my current theme and connections. If I’m in a devcontainer, check port forwarding and startup. Verify that live departures load and tell me when to refresh the tab.
+```text
+Install t3-bim using this README. Check my setup and use the direct web integration if supported. Keep my current theme and connections. Verify that live departures load and tell me when to refresh the tab.
+```
 
 ## Usage
 
@@ -40,11 +44,14 @@ Follow **Line → Station → Direction** to add a connection. Here’s how to s
 
    <img src="docs/show-direction.png" width="366" alt="Show direction enabled with Plößlgasse → Nußdorf visible below the menu">
 
-Numbers show minutes until departure. `*` means the vehicle is arriving now. A green signal means the predicted delay is under a minute. Red means a minute or more. Gray means timetable only, and a dash means no departure data is available.
+- Numbers show minutes until departure. 
+- `*` means the vehicle is arriving now. 
+- A green signal means the predicted delay is under a minute. Red means a minute or more. 
+- Gray means timetable only, and a dash means no departure data is available.
 
 ## Installation
 
-Clone this repository or download and extract the ZIP. Choose one method.
+Clone this repository or download and extract the ZIP.
 
 ### T3 web client
 
@@ -109,3 +116,5 @@ To give new browsers default connections, run `python3 web.py install --config c
 Data provided by [Wiener Linien Open Data](https://www.wienerlinien.at/web/wiener-linien/open-data) under CC BY. See the [real-time API](https://www.wienerlinien.at/ogd_realtime/doku/ogd/wienerlinien-echtzeitdaten-dokumentation.pdf) and [line and stop catalogs](https://www.wienerlinien.at/ogd_realtime/doku/ogd/wienerlinien_ogd_Beschreibung.pdf). This independent project is unaffiliated with Wiener Linien and T3 Code.
 
 Source code is available under the [MIT license](LICENSE).
+
+Safe travels! -@faetschi
