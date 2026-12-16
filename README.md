@@ -14,13 +14,31 @@ Point your agent at this README for a quick install. You can paste this into T3 
 
 ## Usage
 
-1. Open **⋯ → Add connection** in the bottom-right corner of your chat.
-2. Pick a line, search for your station and select a direction. For example, choose **D → Plößlgasse → Nußdorf, Beethovengang**.
-3. Click the **line badge** to switch lines or the **station name** to change the stop or direction. Either menu also offers **Remove connection**.
+Follow **Line → Station → Direction** to add a connection. Here’s how to set up the D tram at Plößlgasse.
 
-Turn on **⋯ → Show direction** to see **Plößlgasse → Nußdorf**. It’s off by default. Hover over the station to see the full destination.
+1. Open **⋯** in the bottom-right corner of your chat and click **Add connection**.
 
-<img src="docs/lines.png" width="342" alt="Line picker with search and colored U-Bahn, tram and bus badges">
+   <img src="docs/add-connection.png" width="366" alt="Connections menu with Add connection highlighted">
+
+2. Search for your **line** and click its badge.
+
+   <img src="docs/lines.png" width="366" alt="Line search showing the red D tram badge">
+
+3. Type part of the **station** name and select the stop.
+
+   <img src="docs/station.png" width="366" alt="Station search matching Plößlgasse">
+
+4. Choose the **direction** you’re traveling in.
+
+   <img src="docs/direction.png" width="366" alt="Nußdorf, Beethovengang highlighted above Absberggasse">
+
+5. Check the next two departures. Click **D** to switch lines or **Plößlgasse** to change the stop or direction. Both menus offer **Remove connection**.
+
+   <img src="docs/departures.png" width="366" alt="D at Plößlgasse with departures in one and seven minutes">
+
+6. If you want to see the destination, turn on **⋯ → Show direction**. It’s hidden by default.
+
+   <img src="docs/show-direction.png" width="366" alt="Show direction enabled with Plößlgasse → Nußdorf visible below the menu">
 
 Numbers show minutes until departure. `*` means the vehicle is arriving now. A green signal means the predicted delay is under a minute. Red means a minute or more. Gray means timetable only, and a dash means no departure data is available.
 
