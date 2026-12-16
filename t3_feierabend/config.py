@@ -45,9 +45,11 @@ class Config:
             raise ValueError("Choose one to four routes")
         if self.baseTheme is not None and (
             not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", self.baseTheme)
-            or self.baseTheme == "t3-bim"
+            or self.baseTheme == "t3-feierabend"
         ):
-            raise ValueError("Use a published theme ID other than t3-bim, or null")
+            raise ValueError(
+                "Use a published theme ID other than t3-feierabend, or null"
+            )
         for key, low, high in (
             ("refreshSeconds", 5, 300),
             ("lateAfterSeconds", 1, 3600),

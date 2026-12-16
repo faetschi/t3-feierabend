@@ -11,8 +11,8 @@ class Installation(unittest.TestCase):
     def test_isolated_upgrade_and_removal(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            app = home / "tools/t3-bim"
-            program = app / "t3-bim"
+            app = home / "tools/t3-feierabend"
+            program = app / "t3-feierabend"
             themes = home / "userdata/themes"
             themes.mkdir(parents=True)
             base = themes / "sample.json"
@@ -45,7 +45,7 @@ class Installation(unittest.TestCase):
                 path.write_text(json.dumps(edited))
                 run(sys.executable, "install.py")
                 self.assertEqual(json.loads(path.read_text()), edited)
-                output = themes / "t3-bim.json"
+                output = themes / "t3-feierabend.json"
                 self.assertTrue(
                     json.loads(output.read_text())["css"].startswith("/* custom */")
                 )

@@ -6,8 +6,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-from t3_bim import config
-from t3_bim import runtime as rt
+from t3_feierabend import config
+from t3_feierabend import runtime as rt
 
 ROOT = Path(__file__).resolve().parent
 
@@ -32,12 +32,14 @@ def main():
         rt.theme(settings, [[] for _ in settings.routes])
         if not rt.SETTINGS.exists():
             shutil.copyfile(src, rt.SETTINGS)
-        tmp = rt.APP / "t3-bim.tmp"
+        tmp = rt.APP / "t3-feierabend.tmp"
         tmp.write_bytes(b"#!/usr/bin/env python3\n")
         with zipfile.ZipFile(tmp, "a") as archive:
-            for path in sorted((ROOT / "t3_bim").glob("*.py")):
+            for path in sorted((ROOT / "t3_feierabend").glob("*.py")):
                 archive.write(path, path.relative_to(ROOT))
-            archive.writestr("__main__.py", "from t3_bim.cli import main\nmain()\n")
+            archive.writestr(
+                "__main__.py", "from t3_feierabend.cli import main\nmain()\n"
+            )
         tmp.chmod(0o755)
         rt.stop()
         tmp.replace(rt.PROGRAM)

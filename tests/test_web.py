@@ -19,7 +19,7 @@ class Web(unittest.TestCase):
             self.assertEqual(index.read_bytes().count(web.TAG.encode()), 1)
             web.patch(client, None)
             self.assertEqual(index.read_bytes(), original)
-            self.assertFalse((client / "t3-bim.js").exists())
+            self.assertFalse((client / "t3-feierabend.js").exists())
             index.write_bytes(b"<body>another app</body>")
             with self.assertRaises(ValueError):
                 web.patch(client, web.MARKER)
@@ -43,6 +43,8 @@ class Web(unittest.TestCase):
                 web.snapshot(client, settings)
                 monitor.assert_called_once_with({"diva": "60201025"})
             self.assertEqual(
-                json.loads((client / "t3-bim-monitor.json").read_text())["station"],
+                json.loads((client / "t3-feierabend-monitor.json").read_text())[
+                    "station"
+                ],
                 "60201025",
             )

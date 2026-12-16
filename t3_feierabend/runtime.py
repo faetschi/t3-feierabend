@@ -12,15 +12,15 @@ from tempfile import NamedTemporaryFile
 from . import config, render, transit
 from .process import HOME, Worker
 
-APP = HOME / "tools/t3-bim"
+APP = HOME / "tools/t3-feierabend"
 SETTINGS = APP / "config.json"
-PROGRAM = APP / "t3-bim"
+PROGRAM = APP / "t3-feierabend"
 THEMES = HOME / "userdata/themes"
-OUTPUT = THEMES / "t3-bim.json"
+OUTPUT = THEMES / "t3-feierabend.json"
 service = Worker(PROGRAM)
 running = service.running
 stop = service.stop
-NAME = "T3 Bim · Wiener Linien"
+NAME = "t3-feierabend · Wiener Linien"
 ERRORS = (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError)
 
 

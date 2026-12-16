@@ -1,11 +1,11 @@
 /* Replace the read-only strip only where the interactive strip is mounted. */
-[data-chat-composer-overlay]:has(> t3-bim) {
+[data-chat-composer-overlay]:has(> t3-feierabend) {
   padding-bottom: 0 !important;
 }
-[data-chat-composer-overlay]:has(> t3-bim)::after {
+[data-chat-composer-overlay]:has(> t3-feierabend)::after {
   content: none !important;
 }
-t3-bim {
+t3-feierabend {
   display: block;
   pointer-events: auto;
 }

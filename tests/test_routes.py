@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import unquote
 
-from t3_bim import config, render, transit
+from t3_feierabend import config, render, transit
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "example.json"
 
@@ -19,7 +19,7 @@ class Routes(unittest.TestCase):
                 config.Config(invalid)
         for setting in (
             {"baseTheme": "../secret"},
-            {"baseTheme": "t3-bim"},
+            {"baseTheme": "t3-feierabend"},
             {"refreshSeconds": 0},
         ):
             with self.assertRaises(ValueError):

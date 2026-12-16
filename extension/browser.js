@@ -1,4 +1,4 @@
-mountBim({
+mountFeierabend({
   load: async () => (await chrome.storage.local.get("config")).config,
   save: (config) => chrome.storage.local.set({ config }),
   subscribe: (notify) =>

@@ -1,7 +1,12 @@
 // Runs in the T3 page. All scripts come from the installed client, never from the data relay.
-function startWebBim(defaults, port) {
+function startWebFeierabend(defaults, port) {
   if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
-  const key = "t3-bim:config:1";
+  const key = "t3-feierabend:config:1";
+  // Preserve selections saved before the project was renamed.
+  const previous = localStorage.getItem("t3-bim:config:1");
+  if (previous !== null && localStorage.getItem(key) === null) {
+    localStorage.setItem(key, previous);
+  }
   let notify;
   const load = () => JSON.parse(localStorage.getItem(key)) ?? defaults;
   let directory;
@@ -10,7 +15,7 @@ function startWebBim(defaults, port) {
       if (!directory || Date.now() - directory.time > 21600000) {
         directory = {
           time: Date.now(),
-          data: fetch("/t3-bim-catalog.json")
+          data: fetch("/t3-feierabend-catalog.json")
             .then((r) => r.json())
             .catch(() => {
               directory = null;
@@ -22,7 +27,7 @@ function startWebBim(defaults, port) {
       return table ? new Response(table) : null;
     }
     if (!defaults?.routes?.length) return null;
-    const cached = await fetch("/t3-bim-monitor.json", { cache: "no-store" });
+    const cached = await fetch("/t3-feierabend-monitor.json", { cache: "no-store" });
     const stamp = Date.parse(cached.headers.get("last-modified"));
     if (
       !cached.ok ||
@@ -56,7 +61,7 @@ function startWebBim(defaults, port) {
       );
     } catch {
       throw Error(
-        "Cannot reach t3-bim. Check the helper and localhost port " +
+        "Cannot reach t3-feierabend. Check the helper and localhost port " +
           port +
           ".",
       );
@@ -65,7 +70,7 @@ function startWebBim(defaults, port) {
       throw Error("Departure data unavailable (" + response.status + ")");
     return response;
   });
-  mountBim({
+  mountFeierabend({
     load,
     save: (config) => {
       localStorage.setItem(key, JSON.stringify(config));

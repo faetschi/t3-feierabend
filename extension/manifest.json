@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "t3-bim \u00b7 Wiener Linien",
+  "name": "t3-feierabend \u00b7 Wiener Linien",
   "description": "Pick up to four Vienna tram, U-Bahn or bus connections in T3 Code.",
   "version": "0.1.0",
   "permissions": ["storage"],

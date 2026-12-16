@@ -1,7 +1,7 @@
-async function mountBim(bridge) {
+async function mountFeierabend(bridge) {
   const selector =
     '[data-workspace-area="composer"][data-chat-composer-overlay]:not([inert])';
-  const host = document.createElement("t3-bim");
+  const host = document.createElement("t3-feierabend");
   const root = host.attachShadow({ mode: "open" });
   function element(tag, text, cls) {
     const node = document.createElement(tag);
@@ -154,7 +154,7 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     }
   }
   function mount() {
-    if (document.querySelector("t3-bim") && !host.isConnected) return;
+    if (document.querySelector("t3-feierabend") && !host.isConnected) return;
     const target = document.querySelector(selector);
     host.toggleAttribute(
       "dark",

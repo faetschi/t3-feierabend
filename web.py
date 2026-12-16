@@ -13,16 +13,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from t3_bim import config, transit
-from t3_bim.process import HOME, Worker
+from t3_feierabend import config, transit
+from t3_feierabend.process import HOME, Worker
 
 ROOT = Path(__file__).resolve().parent
-APP = HOME / "tools/t3-bim-web"
+APP = HOME / "tools/t3-feierabend-web"
 RUNTIME = HOME / "runtime/versions"
 service = Worker(APP / "web.py")
 SETTINGS = APP / "settings.json"
-TAG = '<script defer src="/t3-bim.js" data-t3-bim></script>'
-MARKER = b"/* t3-bim managed web client */"
+TAG = '<script defer src="/t3-feierabend.js" data-t3-feierabend></script>'
+MARKER = b"/* t3-feierabend managed web client */"
 CATALOG = re.compile(
     r"/doku/ogd/wienerlinien-ogd-(linien|haltepunkte|fahrwegverlaeufe)\.csv"
 )
@@ -52,16 +52,16 @@ def atomic_write(path, data):
 
 def patch(client, bundle):
     index = client / "index.html"
-    script = client / "t3-bim.js"
+    script = client / "t3-feierabend.js"
     original = index.read_bytes()
     if script.exists() and not script.read_bytes().startswith(MARKER):
-        raise ValueError("Existing t3-bim.js is not managed by this installer")
+        raise ValueError("Existing t3-feierabend.js is not managed by this installer")
     if bundle is None:
         if TAG.encode() in original:
             atomic_write(index, original.replace(TAG.encode(), b""))
         script.unlink(missing_ok=True)
-        (client / "t3-bim-monitor.json").unlink(missing_ok=True)
-        (client / "t3-bim-catalog.json").unlink(missing_ok=True)
+        (client / "t3-feierabend-monitor.json").unlink(missing_ok=True)
+        (client / "t3-feierabend-catalog.json").unlink(missing_ok=True)
         return
     if original.count(b"</body>") != 1 or b"t3code:" not in original:
         raise ValueError("Unrecognized T3 client. No changes made.")
@@ -82,7 +82,7 @@ const style=document.createElement("style");
 style.textContent={json.dumps(css)};
 document.head.append(style);
 {js}
-startWebBim({json.dumps(defaults)}, {port});
+startWebFeierabend({json.dumps(defaults)}, {port});
 }})();
 """.encode()
     )
@@ -120,7 +120,7 @@ class Relay(BaseHTTPRequestHandler):
 
 def catalog(client):
     """Keep the public stop directory on the same origin as the T3 page."""
-    target = client / "t3-bim-catalog.json"
+    target = client / "t3-feierabend-catalog.json"
     try:
         if target.is_file() and time.time() - target.stat().st_mtime < 21600:
             return
@@ -149,14 +149,14 @@ def snapshot(client, defaults):
     ids = list(dict.fromkeys(r["stopId"] for r in defaults["routes"]))
     try:
         params = {"stopId": ids}
-        directory = client / "t3-bim-catalog.json"
+        directory = client / "t3-feierabend-catalog.json"
         if len(ids) == 1 and directory.exists():
             station = json.loads(directory.read_text())["stations"].get(str(ids[0]))
             if station:
                 params = {"diva": station}
         data = transit.monitors(params)
         data["station"] = params.get("diva")
-        atomic_write(client / "t3-bim-monitor.json", json.dumps(data).encode())
+        atomic_write(client / "t3-feierabend-monitor.json", json.dumps(data).encode())
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print("Default departures unavailable:", error, file=sys.stderr, flush=True)
 
@@ -226,13 +226,13 @@ def install(args):
     bundle = build(defaults, args.port)
     APP.mkdir(exist_ok=True, parents=True)
     service.stop()
-    (APP / "t3_bim").mkdir(exist_ok=True)
+    (APP / "t3_feierabend").mkdir(exist_ok=True)
     for name in (
         "web.py",
-        "t3_bim/__init__.py",
-        "t3_bim/config.py",
-        "t3_bim/transit.py",
-        "t3_bim/process.py",
+        "t3_feierabend/__init__.py",
+        "t3_feierabend/config.py",
+        "t3_feierabend/transit.py",
+        "t3_feierabend/process.py",
     ):
         shutil.copyfile(ROOT / name, APP / name)
     atomic_write(APP / "bundle.js", bundle)
@@ -240,8 +240,8 @@ def install(args):
     service.start()
     for _ in range(40):
         if (
-            (client / "t3-bim.js").exists()
-            and (client / "t3-bim.js").read_bytes() == bundle
+            (client / "t3-feierabend.js").exists()
+            and (client / "t3-feierabend.js").read_bytes() == bundle
             and TAG.encode() in (client / "index.html").read_bytes()
         ):
             print(f"Installed. Forward localhost:{args.port} if needed and reload T3.")
@@ -270,8 +270,8 @@ def main():
         service.stop()
         if args.command == "uninstall":
             for client in RUNTIME.glob("*/client"):
-                if (client / "t3-bim.js").exists() and (
-                    client / "t3-bim.js"
+                if (client / "t3-feierabend.js").exists() and (
+                    client / "t3-feierabend.js"
                 ).read_bytes().startswith(MARKER):
                     patch(client, None)
             SETTINGS.unlink()

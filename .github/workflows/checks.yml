@@ -19,5 +19,5 @@ jobs:
       - run: python3 package_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: t3-bim
+          name: t3-feierabend
           path: dist/*.zip

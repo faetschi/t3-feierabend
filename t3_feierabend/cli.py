@@ -8,7 +8,7 @@ from . import runtime as rt
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="t3-bim", description="Wiener Linien departures in T3 Code"
+        prog="t3-feierabend", description="Wiener Linien departures in T3 Code"
     )
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("search", help="Find platform IDs and directions").add_argument(

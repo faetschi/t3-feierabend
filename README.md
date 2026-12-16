@@ -1,10 +1,12 @@
-# t3-bim
+# Bim-Driven-Development
 
-You work in Vienna. You use T3 Code every day. You leave work and BARELY miss Bim, wasting 10 minutes of your life waiting for the next one.
+You work in Vienna. You use T3 Code every day. You adopted AI to save time.
 
-# **No more!** 
+Now you're spending that time waiting for the next tram because you left work too late.
 
-With t3-bim, you will never miss your ride home again. It shows the next departures for up to four Vienna public transport trams, U-Bahn lines or buses in the bottom-right corner of your T3 Chat. Times refresh every five seconds by default.
+**No more!**
+
+With **t3-feierabend**, you’ll never miss your ride home again. See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. Times refresh every five seconds by default.
 
 ![Four connections with live departure times in T3 Code](docs/connections.png)
 
@@ -13,7 +15,7 @@ With t3-bim, you will never miss your ride home again. It shows the next departu
 Point your agent at this README for a quick install. You can paste this into T3 Code.
 
 ```text
-Install t3-bim using this README. Check my setup and use the direct web integration if supported. Keep my current theme and connections. Verify that live departures load and tell me when to refresh the tab.
+Install t3-feierabend using this README. Check my setup and use the direct web integration if supported. Keep my current theme and connections. Verify that live departures load and tell me when to refresh the tab.
 ```
 
 ## Usage
@@ -77,7 +79,7 @@ For future starts, persist `~/.t3` and merge these entries into your existing `d
 {
   "forwardPorts": [3773, 3774],
   "postStartCommand": {
-    "startBim": ["sh", "-c", "if [ -f ~/.t3/tools/t3-bim-web/settings.json ]; then python3 ~/.t3/tools/t3-bim-web/web.py start; fi"]
+    "startFeierabend": ["sh", "-c", "if [ -f ~/.t3/tools/t3-feierabend-web/settings.json ]; then python3 ~/.t3/tools/t3-feierabend-web/web.py start; fi"]
   }
 }
 ```
@@ -94,9 +96,9 @@ The extension matches `localhost:3773` and `127.0.0.1:3773` by default. For anot
 
 ### Read-only theme helper
 
-For T3 servers that support [environment themes](https://t3.codes/docs/appearance), run `python3 install.py` on the server and select **T3 Bim · Wiener Linien** in **Settings → Appearance**. This mode uses the four example connections and has no clickable controls.
+For T3 servers that support [environment themes](https://t3.codes/docs/appearance), run `python3 install.py` on the server and select **t3-feierabend · Wiener Linien** in **Settings → Appearance**. This mode uses the four example connections and has no clickable controls.
 
-Edit `~/.t3/tools/t3-bim/config.json` to change routes. Set `baseTheme` to a published theme ID from `t3 theme show` to keep its colors. After a restart, run `~/.t3/tools/t3-bim/t3-bim start`. To remove it, switch back to your original theme and run `~/.t3/tools/t3-bim/t3-bim uninstall`.
+Edit `~/.t3/tools/t3-feierabend/config.json` to change routes. Set `baseTheme` to a published theme ID from `t3 theme show` to keep its colors. After a restart, run `~/.t3/tools/t3-feierabend/t3-feierabend start`. To remove it, switch back to your original theme and run `~/.t3/tools/t3-feierabend/t3-feierabend uninstall`.
 
 ## Optional JSON settings
 

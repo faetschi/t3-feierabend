@@ -96,11 +96,11 @@ def stylesheet(config, rows, stamp):
     )
     n = len(config.routes)
     css = f"""
-@keyframes bim{stamp} {{ to {{ visibility: hidden }} }}
+@keyframes feierabend{stamp} {{ to {{ visibility: hidden }} }}
 {selector}::after {{
   content: ""; position: absolute; right: 12px; bottom: 0;
   pointer-events: none; background: right center / contain no-repeat;
-  animation: bim{stamp} 0s linear {config.refreshSeconds * 3}s forwards;
+  animation: feierabend{stamp} 0s linear {config.refreshSeconds * 3}s forwards;
 }}
 """
     for columns in sorted({1, min(2, n), n}):
