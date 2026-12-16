@@ -13,17 +13,46 @@ See the next departures for up to four Vienna trams, U-Bahn lines or buses in th
 
 ![Four example connections in the T3 composer, with a red or green signal beside each live countdown](docs/connections.png)
 
-**Use the [browser extension](#browser-extension) for clickable controls.** It works with your existing T3 theme and needs no server changes. The [optional Python helper](#optional-python-helper) publishes a read-only display through T3 environment themes for browsers where you cannot install an extension. 
+Choose one installation method. The **T3 web client** and **browser extension** offer the same clickable controls. The **theme helper** is read-only.
 
-Pick one installation method:
+## 1. T3 web client
 
-## 1. Browser extension
+For a local Linux T3 CLI installation, including a devcontainer, start T3 as usual. In a second terminal in the extracted repository, run the following with Python 3.11+ and curl installed.
+
+```sh
+python3 web.py install
+```
+
+Refresh the T3 tab at `http://localhost:3773`. Open **⋯ → Add connection** in the bottom-right corner. This version works with your current theme. It stores selections in the browser's local storage for this T3 origin. Disable the extension if you previously installed it.
+
+**What changes.** This is an unofficial modification of the installed web client. It adds one script tag to the CLI runtime's `client/index.html` and places a local script and cached Wiener Linien data alongside it. Only install code you trust, as this script runs in the T3 page. The installer checks the running Linux process and expects the standard `~/.t3/runtime/versions` layout. It leaves the T3 executable and existing JavaScript bundles alone. The helper detects a new running CLI version and reapplies the integration to recognized clients. Future T3 changes can break compatibility.
+
+**Devcontainers.** Forward local TCP ports **3773** (T3) and **3774** (Wiener Linien data relay). Use the same port numbers on both sides. For a running VS Code session, open **Ports → Forward a Port**. For future starts, merge the relevant entries into your devcontainer configuration and persist `~/.t3`.
+
+```json
+{
+  "forwardPorts": [3773, 3774],
+  "postStartCommand": {
+    "startBim": ["sh", "-c", "if [ -f ~/.t3/tools/t3-bim-web/settings.json ]; then python3 ~/.t3/tools/t3-bim-web/web.py start; fi"]
+  }
+}
+```
+
+The relay accepts only local HTTP T3 origins and specific Wiener Linien requests. Use `--port 3775` during installation if 3774 is busy, and forward the chosen port. For remote HTTPS deployments, use the browser extension.
+
+**Optional defaults.** Run `python3 web.py install --config config.json` to seed new browsers. Use only settings you can share with anyone who can load your T3 client. The helper publishes default departures every refresh interval on T3's own port while the server runs. With a single configured platform, it also requests the other directions at that station. The line catalog, station list and these cached departures work even without the relay port. Other station lookups require the relay. Saved browser selections take precedence over defaults.
+
+**Update or remove.** Rerun the install command to update. To remove the integration, run `python3 web.py uninstall` and reload the tab. This stops the relay and removes the managed tag and assets. Browser selections remain local. The log lives at `~/.t3/tools/t3-bim-web/worker.log`.
+
+## 2. Browser extension
 
 1. Download this repository with **Code → Download ZIP** and extract it, or clone it. Keep the extracted folder on the computer running your browser.
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge, enable **Developer mode**, choose **Load unpacked**, and select the **extension** directory containing [manifest.json](extension/manifest.json). If you received the extension-only ZIP, select its extracted directory.
-3. Refresh your T3 Code chat at `http://localhost:3773`. Click **+ Wiener Linien**, choose a line, search for your station and select a direction.
+3. Refresh your T3 Code chat at `http://localhost:3773`. Click **⋯ → Add connection**, choose a line, search for your station and select a direction.
 
 If T3 runs in a devcontainer, install the extension in your host browser. The default configuration targets HTTP and HTTPS on `localhost:3773` and `127.0.0.1:3773`. For another trusted T3 host or port, edit both `matches` and `include_globs` in the manifest, reload the extension and refresh the chat. Keep the match patterns limited to your T3 host.
+
+## Interactive controls
 
 <img src="docs/lines.png" width="342" alt="Line picker with search and colored U-Bahn, tram and bus badges">
 
@@ -31,9 +60,10 @@ If T3 runs in a devcontainer, install the extension in your host browser. The de
 | --- | --- |
 | Line badge | Choose a new line, then a station and direction. |
 | Station name | Change the stop or direction on the same line. Hover to see the current direction. |
-| + | Add another connection. The button disappears at four. |
+| ⋯ → Add connection | Add a connection. This option disappears at four. |
+| ⋯ → Show direction | Show the short destination beside the station. Off by default. |
 | Remove connection | Open a line or station and remove it from the strip. |
-| ⋯ | Paste, edit or copy JSON. Reorder entries in the routes array to change their display order. |
+| ⋯ → Edit JSON | Paste, edit or copy JSON. Reorder entries in the routes array to change their display order. |
 
 Search accepts `13a`, `U6` and spellings like `Plossl` for `Plößlgasse`. The catalog comes from Wiener Linien. Directions come from the current station monitor, so a direction can be absent outside operating hours. Select **Retry** after a connection error.
 
@@ -49,11 +79,12 @@ The screenshots use sample countdowns. The monitor may update less often than th
 
 ## JSON configuration
 
-Paste this into **⋯** or use it as the helper's `config.json`. See [example.json](example.json) for four connections.
+Paste this into **⋯ → Edit JSON** or use it as the helper's `config.json`. See [example.json](example.json) for four connections.
 
 ```json
 {
   "baseTheme": null,
+  "showDirection": false,
   "refreshSeconds": 5,
   "lateAfterSeconds": 60,
   "routes": [
@@ -78,11 +109,12 @@ Paste this into **⋯** or use it as the helper's `config.json`. See [example.js
 | `color` | Optional badge background in `#RRGGBB` format. Defaults depend on the line. |
 | `refreshSeconds` | Optional integer from 5 to 300. Defaults to 5. |
 | `lateAfterSeconds` | Optional integer from 1 to 3600. Defaults to 60. |
-| `baseTheme` | Helper only. Use a published environment theme ID or `null` for the supplied neutral palette. |
+| `showDirection` | Optional boolean. Defaults to `false`. Only the text before the first comma is shown. Filtering still uses the full destination. |
+| `baseTheme` | Theme helper only. Use a published environment theme ID or `null` for the supplied neutral palette. |
 
-The extension and helper use separate settings. Copy the JSON manually to move between them. The extension hides the helper's strip in the same composer. Stop the helper if you no longer need its background requests.
+The three installation methods store their settings separately. Copy the JSON manually to move between them. The extension hides the helper's strip in the same composer. Stop the helper if you no longer need its background requests.
 
-## 2. Optional Python helper
+## 3. Read-only theme helper
 
 Run these commands **on the T3 server** from the extracted repository root. You need Python 3.11+, curl, a Unix environment with file locking, and a T3 Code CLI supporting [environment themes](https://t3.codes/docs/appearance). Check with `t3 theme show`. No pip install or admin access is required.
 

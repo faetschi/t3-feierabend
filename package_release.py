@@ -34,7 +34,7 @@ def main():
         extension.writestr("LICENSE", source.read("t3-bim/LICENSE"))
         extension.writestr(
             "INSTALL.txt",
-            "Load this folder unpacked at chrome://extensions in Developer mode.\nRefresh your T3 chat on localhost:3773 and click + Wiener Linien.\nData: Wiener Linien Open Data (CC BY), https://www.wienerlinien.at/open-data\n",
+            "Load this folder unpacked at chrome://extensions in Developer mode.\nRefresh your T3 chat on localhost:3773 and click ... > Add connection.\nData: Wiener Linien Open Data (CC BY), https://www.wienerlinien.at/open-data\n",
         )
         if "manifest.json" not in extension.namelist():
             raise ValueError("Missing extension manifest")

@@ -1,5 +1,6 @@
 {
   "baseTheme": null,
+  "showDirection": false,
   "refreshSeconds": 5,
   "lateAfterSeconds": 60,
   "routes": [
