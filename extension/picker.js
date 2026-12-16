@@ -38,6 +38,8 @@ button{cursor:pointer;white-space:nowrap}button:hover{background:var(--hover)}bu
 .time.late:before{color:var(--bad)}
 .time.on:after,.time.late:after{content:'';position:absolute;bottom:-2px;left:calc(50% - 1.5px);width:3px;height:3px;border-radius:100%;background:currentColor}
 small,.scheduled,.secondary{color:var(--sub)}
+.panel a{display:inline-block;margin-top:12px;color:var(--sub);font-size:11px;text-underline-offset:2px}
+.panel a:hover{color:var(--ink)}
 .panel{position:fixed;inset:auto 12px 40px auto;margin:0;width:min(342px,96vw);max-height:80vh;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 12px 44px #0003}
 .heading{justify-content:space-between;font-size:14px;font-weight:bold;margin-bottom:8px}
 label{display:flex;align-items:center;gap:6px;margin:6px 0 12px}
@@ -219,7 +221,12 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
       );
       panel.append(actions);
     }
-    panel.append(element("small", "Data · Wiener Linien Open Data"));
+    const credit = element("a", "Wiener Linien Open Data");
+    credit.href =
+      "https://www.wienerlinien.at/ogd_realtime/doku/ogd/wienerlinien-echtzeitdaten-dokumentation.pdf";
+    credit.target = "_blank";
+    credit.rel = "noopener noreferrer";
+    panel.append(credit);
     panel.showPopover();
     return content;
   }
