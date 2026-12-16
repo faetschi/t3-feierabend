@@ -57,5 +57,5 @@ class Config:
 def load(path):
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict) or not isinstance(data.get("routes"), list):
-        raise ValueError("config.json needs a routes array")
+        raise TypeError("config.json needs a routes array")
     return Config(routes=tuple(Route(**r) for r in data.pop("routes")), **data)

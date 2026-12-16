@@ -45,10 +45,13 @@ def search(query):
         return sorted({r["PlatformText"] for r in matches})
     stop = (exact or matches)[0]
     return [
-        dict(
-            stopId=i, line=l["name"], direction=l["towards"], label=stop["PlatformText"]
-        )
-        for i, l in lines(monitors({"diva": stop["DIVA"]}))
+        {
+            "stopId": i,
+            "line": line["name"],
+            "direction": line["towards"],
+            "label": stop["PlatformText"],
+        }
+        for i, line in lines(monitors({"diva": stop["DIVA"]}))
     ]
 
 
