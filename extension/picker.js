@@ -123,16 +123,7 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
       group.append(element("small", "MIN"));
       bar.append(group);
     });
-    if (config.routes.length < 4)
-      bar.append(
-        button(
-          config.routes.length ? "+" : "+ Wiener Linien",
-          () => chooseLine(config.routes.length),
-          "secondary",
-          "Add connection",
-        ),
-      );
-    bar.append(button("⋯", editJSON, "secondary", "Manage connections"));
+    bar.append(button("⋯", manage, "secondary", "Manage connections"));
     bar.querySelectorAll("button")[focused]?.focus({ preventScroll: true });
   }
   async function poll() {
@@ -259,7 +250,11 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
     input.focus();
   }
   async function chooseLine(index) {
-    const content = screen("Choose a line", index);
+    const content = screen(
+      "Choose a line",
+      index,
+      config.routes[index] ? undefined : manage,
+    );
     try {
       const all = await ask("catalog");
       filterBox(content, "Search D, U6, 13A…", (list, q) => {
@@ -360,34 +355,32 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
       );
     }
   }
-  function editJSON() {
-    const content = screen("Connections · JSON");
-    const field = element("textarea");
-    field.value = JSON.stringify(config, null, 2);
-    field.spellcheck = false;
+  function manage() {
+    const content = screen("Connections");
+    content.replaceChildren();
+    content.className = "list";
+    if (config.routes.length < 4) {
+      content.append(
+        button(
+          "Add connection",
+          () => chooseLine(config.routes.length),
+          "item",
+        ),
+      );
+    }
+    const label = element("label");
     const toggle = element("input");
     toggle.type = "checkbox";
     toggle.checked = config.showDirection === true;
-    const label = element("label");
+    toggle.onchange = () => save({ ...config, showDirection: toggle.checked });
     label.append(toggle, "Show direction");
-    toggle.onchange = () => {
-      try {
-        const data = JSON.parse(field.value);
-        data.showDirection = toggle.checked;
-        field.value = JSON.stringify(data, null, 2);
-      } catch {
-        toggle.checked = !toggle.checked;
-        field.reportValidity();
-      }
-    };
-    field.oninput = () => {
-      try {
-        toggle.checked = JSON.parse(field.value).showDirection === true;
-        field.setCustomValidity("");
-      } catch {
-        field.setCustomValidity("Enter valid JSON first.");
-      }
-    };
+    content.append(label, button("Edit JSON", editJSON, "item"));
+  }
+  function editJSON() {
+    const content = screen("Connections · JSON", undefined, manage);
+    const field = element("textarea");
+    field.value = JSON.stringify(config, null, 2);
+    field.spellcheck = false;
     const message = element(
       "div",
       "Paste or copy up to four routes. Saved in this browser.",
@@ -457,6 +450,6 @@ textarea{height:240px;font:12px/1.5 monospace;resize:vertical}
         "primary",
       ),
     );
-    content.replaceChildren(label, field, message, actions);
+    content.replaceChildren(field, message, actions);
   }
 }
