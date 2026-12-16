@@ -6,9 +6,9 @@ Now you're spending that time waiting for the next tram because you left work to
 
 # **No more!**
 
-With **t3-feierabend**, you’ll never miss your ride home again. See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. Times refresh every five seconds by default.
-
 ![T3 Code chat with live departures from Plößlgasse in the bottom-right corner](docs/hero.png)
+
+With **t3-feierabend**, you’ll never miss your ride home again. See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. Times refresh every five seconds by default.
 
 ## For Agents
 
