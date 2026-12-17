@@ -210,9 +210,18 @@ def serve():
 
 
 def install(args):
+    if args.port is None:
+        args.port = (
+            json.loads(SETTINGS.read_text())["port"] if SETTINGS.exists() else 3774
+        )
     if not shutil.which("curl") or not 1024 <= args.port <= 65535:
         raise ValueError("Requires curl and a relay port between 1024 and 65535")
-    client, port = active_client()
+    try:
+        client, port = active_client()
+    except FileNotFoundError:
+        if not args.wait_for_t3:
+            raise
+        client, port = None, None
     if port == args.port:
         raise ValueError("Relay port must differ from T3 port")
     if args.config:
@@ -238,6 +247,9 @@ def install(args):
     atomic_write(APP / "bundle.js", bundle)
     atomic_write(SETTINGS, json.dumps(dict(port=args.port, defaults=defaults)).encode())
     service.start()
+    if client is None:
+        print(f"Installed. Waiting for T3. Forward localhost:{args.port} if needed.")
+        return
     for _ in range(40):
         if (
             (client / "t3-feierabend.js").exists()
@@ -255,8 +267,9 @@ def main():
     parser.add_argument(
         "command", choices=["install", "start", "run", "stop", "uninstall"]
     )
+    parser.add_argument("--wait-for-t3", action="store_true")
     parser.add_argument("--config", type=Path)
-    parser.add_argument("--port", default=3774, type=int)
+    parser.add_argument("--port", type=int)
     args = parser.parse_args()
     if args.command == "install":
         install(args)

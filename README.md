@@ -10,6 +10,35 @@ Now you're spending that time waiting for the next tram because you left work to
 
 With **t3-feierabend**, you’ll never miss your ride home again. See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. Times refresh every five seconds by default.
 
+## Quick install
+
+Run one command and pick a number. You need Python 3.11+ and curl. The command runs [the installer](bootstrap.py) from this repository’s `main` branch and downloads a temporary copy of the project. Review it first if you prefer, or use the [manual installation](#manual-installation).
+
+**Bash** on Linux, WSL, macOS or inside a devcontainer
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/faetschi/t3-feierabend/main/bootstrap.py | python3 -I -
+```
+
+**Windows PowerShell** for the browser extension
+
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/faetschi/t3-feierabend/main/bootstrap.py | py -3 -I -
+```
+
+| Choose | Run it where | Finish setup |
+| --- | --- | --- |
+| **1 · CLI** | Linux or WSL where you run `t3` | Open a fresh Bash terminal and run `t3`. If T3 is already running, refresh the tab. |
+| **2 · Browser** | The computer running Chrome or Edge | At `chrome://extensions` or `edge://extensions`, enable **Developer mode** and **Load unpacked** from the printed folder. It loads automatically on future visits. |
+| **3 · Theme** | Linux or macOS with T3 and Bash | Start `t3` in a fresh Bash terminal and select **t3-feierabend · Wiener Linien** in **Settings → Appearance**. This mode is read-only. |
+| **4 · Disable autostart** | The machine where you chose 1 or 3 | Open a fresh terminal. This removes the managed Bash function and keeps your installation and settings. |
+
+**For the clickable widget without a browser extension, choose 1.** It adds a script to the T3 web client and runs a local relay on port 3774. The helper waits for T3 and reapplies the widget after compatible nightly updates. Give it a few seconds, then refresh the page. In a [devcontainer](#devcontainers), forward ports 3773 and 3774.
+
+Options 1 and 3 add a marked function to `~/.bashrc` so your usual `t3` command starts the helper. Your shell must load that file. The installer leaves T3’s executable untouched and stops if it finds an existing `t3` alias or function there. Rerun the same option to update. Before changing modes, uninstall the previous integration to avoid duplicate widgets.
+
+Already downloaded the project? Run `python3 setup_feierabend.py` from its root for the same menu.
+
 ## For Agents
 
 Point your agent at this README for a quick install. You can paste this into T3 Code.
@@ -51,9 +80,9 @@ Follow **Line → Station → Direction** to add a connection. Here’s how to s
 - A green signal means the predicted delay is under a minute. Red means a minute or more. 
 - Gray means timetable only, and a dash means no departure data is available.
 
-## Installation
+## Manual installation
 
-Clone this repository or download and extract the ZIP. To keep using the normal `t3` command, follow [Start automatically with `t3`](#start-automatically-with-t3) for your platform.
+Use these steps if you want to manage installation and startup yourself. Clone this repository or download and extract the ZIP.
 
 ### T3 web client
 
@@ -67,7 +96,7 @@ Refresh your T3 tab and [add a connection](#usage). No browser extension is need
 
 This unofficial integration adds a script tag to the installed T3 web client and runs a local data relay. It expects the standard `~/.t3/runtime/versions` layout. Only install code you trust, as the script runs inside T3. The helper reapplies the integration when it detects a compatible new CLI version.
 
-Rerun the install command to update. To remove it, run `python3 web.py uninstall` and refresh T3. Your selections stay in the browser.
+Rerun the install command to update. To remove it, run `python3 ~/.t3/tools/t3-feierabend-web/web.py uninstall` and refresh T3. If you used Quick install, also choose option 4. Your selections stay in the browser.
 
 ### Browser extension
 
@@ -77,17 +106,19 @@ Use this option if you prefer to leave the T3 installation unchanged.
 2. Enable **Developer mode**, click **Load unpacked** and select the [extension](extension) folder containing `manifest.json`.
 3. Refresh T3 and [add a connection](#usage).
 
+To uninstall, click **Remove** on the browser’s extensions page.
+
 The extension matches `localhost:3773` and `127.0.0.1:3773` by default. For another trusted T3 address, update both `matches` and `include_globs` in the [manifest](extension/manifest.json) and reload the extension.
 
 ### Read-only theme helper
 
 For T3 servers that support [environment themes](https://t3.codes/docs/appearance), run `python3 install.py` on the server and select **t3-feierabend · Wiener Linien** in **Settings → Appearance**. This mode uses the four example connections and has no clickable controls.
 
-Edit `~/.t3/tools/t3-feierabend/config.json` to change routes. Set `baseTheme` to a published theme ID from `t3 theme show` to keep its colors. After a restart, run `~/.t3/tools/t3-feierabend/t3-feierabend start`. To remove it, switch back to your original theme and run `~/.t3/tools/t3-feierabend/t3-feierabend uninstall`.
+Edit `~/.t3/tools/t3-feierabend/config.json` to change routes. Set `baseTheme` to a published theme ID from `t3 theme show` to keep its colors. After a restart, run `~/.t3/tools/t3-feierabend/t3-feierabend start`. To remove it, disable Bash autostart if enabled, switch back to your original theme and run `~/.t3/tools/t3-feierabend/t3-feierabend uninstall`.
 
 ## Start automatically with `t3`
 
-Choose the setup for the machine **running the T3 server**. After setup, keep typing `t3`.
+Skip the manual Bash launcher if you used [Quick install](#quick-install). The installer already configured your Bash function.
 
 | Where T3 runs | One-time setup |
 | --- | --- |
@@ -146,7 +177,7 @@ The direct helper requires Linux process files and file locking. For native Wind
 
 Use this option for the direct integration when **T3 itself runs inside WSL**. It starts the Linux CLI with your WSL settings. No container is required.
 
-1. In your [default WSL distribution](https://learn.microsoft.com/en-us/windows/wsl/basic-commands), install T3 and complete the [Bash setup](#linux-or-wsl-with-bash). Verify that `t3` works there, then stop it.
+1. In your [default WSL distribution](https://learn.microsoft.com/en-us/windows/wsl/basic-commands), install T3 and choose **1** in [Quick install](#quick-install) or complete the [manual Bash setup](#linux-or-wsl-with-bash). Verify that `t3` works there, then stop it.
 2. In Windows PowerShell, open your [PowerShell profile](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles). These commands preserve an existing profile.
 
 ```powershell
@@ -160,7 +191,7 @@ notepad.exe $PROFILE
 
 ```powershell
 function t3 {
-    wsl.exe --exec bash -ic 'exec ~/.local/bin/t3-with-feierabend "$@"' t3 @args
+    wsl.exe --exec bash -ic 't3 "$@"' t3 @args
 }
 ```
 
