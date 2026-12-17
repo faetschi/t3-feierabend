@@ -26,15 +26,15 @@ Follow **Line → Station → Direction** to add a connection. Here’s how to s
 
    <img src="docs/add-connection.png" width="366" alt="Connections menu with Add connection highlighted">
 
-2. Search for your **line** and click its badge.
+2. Browse the **lines** and click a badge, for example **D** under **Tram**. Scroll to see buses and night buses.
 
-   <img src="docs/lines.png" width="366" alt="Line search showing the red D tram badge">
+   <img src="docs/lines.png" width="366" alt="Full line picker with U-Bahn, tram, bus and night bus badges">
 
-3. Type part of the **station** name and select the stop.
+3. Scroll through the **stations** and select **Plößlgasse**.
 
-   <img src="docs/station.png" width="366" alt="Station search matching Plößlgasse">
+   <img src="docs/station.png" width="366" alt="Unfiltered D stops with Plößlgasse between Parlament and Polkorabplatz">
 
-4. Choose the **direction** you’re traveling in.
+4. Choose your **direction**. This example uses **Nußdorf, Beethovengang**. The options depend on current service.
 
    <img src="docs/direction.png" width="366" alt="Nußdorf, Beethovengang highlighted above Absberggasse">
 
