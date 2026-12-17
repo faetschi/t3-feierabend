@@ -9,7 +9,7 @@ AI saved you five minutes. Your tram left two minutes ago.
 ## Quick install
 
 1. Install Python 3.11+ and curl.
-2. Run the installer command for your terminal.
+2. Run the installer command from your terminal:
 
    **Bash** on Linux, WSL, macOS or in a devcontainer
 
@@ -26,12 +26,12 @@ AI saved you five minutes. Your tram left two minutes ago.
 3. Select an option in the installer.
 
    - **1. CLI** for the interactive widget on Linux or WSL. Run `t3` in a new Bash terminal. If T3 is open, refresh the tab.
-   - **2. Browser** for Chrome or Edge. Follow the [browser instructions](#browser-extension). Use the folder that the installer shows.
+   - **2. Browser** for Chrome or Edge. Follow the [browser instructions](docs/manual-installation.md#browser-extension).
    - **3. Theme** for a read-only widget on Linux or macOS. Select **t3-feierabend · Wiener Linien** in **Settings → Appearance**.
 
-Options 1 and 3 add autostart to `~/.bashrc`. To remove autostart, select option 4.
+Options 1 and 3 set up autostart in `~/.bashrc`. To turn it off later, run the installer again and select **4. Disable**.
 
-In a [devcontainer](#devcontainers), forward ports 3773 and 3774.
+If you operate in a [devcontainer](#devcontainers), forward ports 3773 and 3774.
 
 ## For agents
 
@@ -74,140 +74,31 @@ Follow **Line → Station → Direction** to add a connection. Here’s how to s
 
 ## Manual installation
 
-Use these steps if you want to manage installation and startup yourself. Clone this repository or download and extract the ZIP.
-
-### T3 web client
-
-For a local Linux T3 CLI installation, including a devcontainer, start T3 as usual. From the repository root on the same machine, run the installer with Python 3.11+ and curl available.
-
-```sh
-python3 web.py install
-```
-
-Refresh your T3 tab and [add a connection](#usage). No browser extension is needed.
-
-This unofficial integration adds a script tag to the installed T3 web client and runs a local data relay. It expects the standard `~/.t3/runtime/versions` layout. Only install code you trust, as the script runs inside T3. The helper reapplies the integration when it detects a compatible new CLI version.
-
-Rerun the install command to update. To remove it, run `python3 ~/.t3/tools/t3-feierabend-web/web.py uninstall` and refresh T3. If you used Quick install, also choose option 4. Your selections stay in the browser.
-
-### Browser extension
-
-Use this option if you prefer to leave the T3 installation unchanged.
-
-1. Open `chrome://extensions` or `edge://extensions` on the computer running your browser.
-2. Enable **Developer mode**, click **Load unpacked** and select the [extension](extension) folder containing `manifest.json`.
-3. Refresh T3 and [add a connection](#usage).
-
-To uninstall, click **Remove** on the browser’s extensions page.
-
-The extension matches `localhost:3773` and `127.0.0.1:3773` by default. For another trusted T3 address, update both `matches` and `include_globs` in the [manifest](extension/manifest.json) and reload the extension.
-
-### Read-only theme helper
-
-For T3 servers that support [environment themes](https://t3.codes/docs/appearance), run `python3 install.py` on the server and select **t3-feierabend · Wiener Linien** in **Settings → Appearance**. This mode uses the four example connections and has no clickable controls.
-
-Edit `~/.t3/tools/t3-feierabend/config.json` to change routes. Set `baseTheme` to a published theme ID from `t3 theme show` to keep its colors. After a restart, run `~/.t3/tools/t3-feierabend/t3-feierabend start`. To remove it, disable Bash autostart if enabled, switch back to your original theme and run `~/.t3/tools/t3-feierabend/t3-feierabend uninstall`.
+See the [manual installation guide](docs/manual-installation.md) for all three options.
 
 ## Start automatically with `t3`
 
-Skip the manual Bash launcher if you used [Quick install](#quick-install). The installer already configured your Bash function.
-
-| Where T3 runs | One-time setup |
-| --- | --- |
-| Linux or WSL with Bash | [Bash launcher](#linux-or-wsl-with-bash) |
-| Native Windows with PowerShell or macOS | [Browser extension](#native-windows-or-macos) |
-| WSL launched from Windows PowerShell | [PowerShell profile](#start-wsl-from-powershell) |
-| VS Code devcontainer | [Container startup hook](#devcontainers) |
-
-### Linux or WSL with Bash
-
-1. Start `t3`. In a second terminal on the same machine, [install the web integration](#t3-web-client) once as the same user.
-2. Create a launcher outside T3’s installation directory. Paste this entire block into Bash.
-
-```bash
-mkdir -p "$HOME/.local/bin"
-cat > "$HOME/.local/bin/t3-with-feierabend" <<'SH'
-#!/bin/sh
-state=${T3CODE_HOME:-"$HOME/.t3"}
-app="$state/tools/t3-feierabend-web"
-if [ -f "$app/settings.json" ]; then
-    python3 "$app/web.py" start || echo 'Feierabend could not start. Continuing with T3.' >&2
-fi
-exec t3 "$@"
-SH
-chmod +x "$HOME/.local/bin/t3-with-feierabend"
-```
-
-3. Add this line once to `~/.bashrc`. Replace any existing `t3` alias or function there. For login shells, make sure your Bash login profile loads `~/.bashrc`.
-
-```bash
-t3() { "$HOME/.local/bin/t3-with-feierabend" "$@"; }
-```
-
-4. Stop the old T3 server, open a fresh Bash terminal and run these commands.
-
-```bash
-type t3   # should say “t3 is a function”
-t3
-```
-
-The launcher starts the helper if needed and passes your arguments to the real CLI. The nightly updater can replace its own `t3` executable without overwriting the launcher. Every three seconds, the helper checks for a running T3 server and reapplies the widget to compatible new versions. After an update, wait a few seconds and refresh the chat tab. Changes to T3’s client layout can still break this unofficial integration.
-
-If T3 is already running, start just the helper and refresh the tab.
-
-```bash
-python3 "${T3CODE_HOME:-$HOME/.t3}/tools/t3-feierabend-web/web.py" start
-```
-
-To undo autostart, remove the function from `~/.bashrc` and open a new terminal. To remove the widget too, run `python3 web.py uninstall` from the repository root.
-
-### Native Windows or macOS
-
-The direct helper requires Linux process files and file locking. For native Windows PowerShell or macOS, [load the browser extension](#browser-extension) once and keep its folder in place. Start T3 normally with `t3` and open `http://localhost:3773` in the same browser profile. The extension loads with the chat page, including after CLI updates. No shell profile, Python helper or port 3774 is required.
-
-### Start WSL from PowerShell
-
-Use this option for the direct integration when **T3 itself runs inside WSL**. It starts the Linux CLI with your WSL settings. No container is required.
-
-1. In your [default WSL distribution](https://learn.microsoft.com/en-us/windows/wsl/basic-commands), install T3 and choose **1** in [Quick install](#quick-install) or complete the [manual Bash setup](#linux-or-wsl-with-bash). Verify that `t3` works there, then stop it.
-2. In Windows PowerShell, open your [PowerShell profile](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles). These commands preserve an existing profile.
-
-```powershell
-if (!(Test-Path -LiteralPath $PROFILE)) {
-    New-Item -ItemType File -Path $PROFILE -Force | Out-Null
-}
-notepad.exe $PROFILE
-```
-
-3. Add this function, save and open a new PowerShell window.
-
-```powershell
-function t3 {
-    wsl.exe --exec bash -ic 't3 "$@"' t3 @args
-}
-```
-
-4. Run `Get-Command t3` and check that it reports a function. Run `t3`, then open `http://localhost:3773`. Remove the function from `$PROFILE` to return to the native Windows CLI.
+For Linux, WSL, Windows and macOS, see the [autostart guide](docs/autostart.md).
 
 ### Devcontainers
 
-1. [Install the web integration](#t3-web-client) inside the container. Persist the T3 data directory so the helper and settings survive rebuilds. Keep any existing `~/.t3` mount. Otherwise back up your data before mounting an empty volume over it.
+1. Inside the container, choose **1. CLI** in [Quick install](#quick-install) or [install the web integration manually](docs/manual-installation.md#t3-web-client). Persist the T3 data directory so the helper and settings survive rebuilds. Keep any existing `~/.t3` mount. Otherwise back up your data before mounting an empty volume over it.
 2. Merge these entries into `.devcontainer/devcontainer.json`. Adjust the home path for users other than `vscode`. Keep existing ports and startup commands, including your nightly updater. If `postStartCommand` is a string or array, move its value under a separate key in the object alongside `startFeierabend`.
 
-```json
-{
-  "mounts": ["source=devcontainer-t3,target=/home/vscode/.t3,type=volume"],
-  "forwardPorts": [3773, 3774],
-  "postStartCommand": {
-    "startFeierabend": ["sh", "-c", "if [ -f ~/.t3/tools/t3-feierabend-web/settings.json ]; then python3 ~/.t3/tools/t3-feierabend-web/web.py start; fi"]
-  }
-}
-```
+   ```json
+   {
+     "mounts": ["source=devcontainer-t3,target=/home/vscode/.t3,type=volume"],
+     "forwardPorts": [3773, 3774],
+     "postStartCommand": {
+       "startFeierabend": ["sh", "-c", "if [ -f ~/.t3/tools/t3-feierabend-web/settings.json ]; then python3 ~/.t3/tools/t3-feierabend-web/web.py start; fi"]
+     }
+   }
+   ```
 
 3. In VS Code press **F1 → Dev Containers: Rebuild Container** once. Restarting an existing container can leave its old startup command in place. If you created a new volume, restore your T3 data or reinstall the helper in it.
 4. Start `t3` normally. In **Ports**, verify that **3773** (T3) and **3774** (departures) are forwarded to the same local port numbers. If either is missing, choose **Forward a Port** and enter its number. Wait a few seconds and refresh the chat.
 
-The hook runs at container startup, even before T3 is running. To start the helper on every CLI launch instead, use the [Bash launcher](#linux-or-wsl-with-bash) inside the container and keep both ports forwarded.
+The hook runs at container startup, even before T3 is running. To start the helper on every CLI launch instead, use the Bash setup from **1. CLI** in [Quick install](#quick-install) or the [manual Bash launcher](docs/autostart.md#linux-or-wsl-with-bash) and keep both ports forwarded.
 
 ## Optional JSON settings
 
