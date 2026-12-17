@@ -1,50 +1,42 @@
 # Bim-Driven-Development
 
-You work in Vienna. You use T3 Code every day. You adopted **AI to save time**.
+AI saved you five minutes. Your tram left two minutes ago.
 
-Now you're spending that time waiting for the next tram because you left work too late.
+**t3-feierabend** shows the next two departures for up to four Vienna tram, U-Bahn or bus lines in T3 Code. Times update every five seconds.
 
-# **No more!**
-
-![T3 Code chat with live departures from Plößlgasse in the bottom-right corner](docs/hero.png)
-
-With **t3-feierabend**, you’ll never miss your ride home again. See the next two departures for up to four Vienna trams, U-Bahn lines or buses in the bottom-right corner of your T3 Code chat. Times refresh every five seconds by default.
+![Live departures in the bottom-right corner of a T3 Code chat](docs/hero.png)
 
 ## Quick install
 
-Run one command and pick a number. You need Python 3.11+ and curl. The command runs [the installer](bootstrap.py) from this repository’s `main` branch and downloads a temporary copy of the project. Review it first if you prefer, or use the [manual installation](#manual-installation).
+1. Install Python 3.11+ and curl.
+2. Run the installer command for your terminal.
 
-**Bash** on Linux, WSL, macOS or inside a devcontainer
+   **Bash** on Linux, WSL, macOS or in a devcontainer
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/faetschi/t3-feierabend/main/bootstrap.py | python3 -I -
-```
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/faetschi/t3-feierabend/main/bootstrap.py | python3 -I -
+   ```
 
-**Windows PowerShell** for the browser extension
+   **Windows PowerShell** for the browser extension
 
-```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/faetschi/t3-feierabend/main/bootstrap.py | py -3 -I -
-```
+   ```powershell
+   curl.exe -fsSL https://raw.githubusercontent.com/faetschi/t3-feierabend/main/bootstrap.py | py -3 -I -
+   ```
 
-| Choose | Run it where | Finish setup |
-| --- | --- | --- |
-| **1 · CLI** | Linux or WSL where you run `t3` | Open a fresh Bash terminal and run `t3`. If T3 is already running, refresh the tab. |
-| **2 · Browser** | The computer running Chrome or Edge | At `chrome://extensions` or `edge://extensions`, enable **Developer mode** and **Load unpacked** from the printed folder. It loads automatically on future visits. |
-| **3 · Theme** | Linux or macOS with T3 and Bash | Start `t3` in a fresh Bash terminal and select **t3-feierabend · Wiener Linien** in **Settings → Appearance**. This mode is read-only. |
-| **4 · Disable autostart** | The machine where you chose 1 or 3 | Open a fresh terminal. This removes the managed Bash function and keeps your installation and settings. |
+3. Select an option in the installer.
 
-**For the clickable widget without a browser extension, choose 1.** It adds a script to the T3 web client and runs a local relay on port 3774. The helper waits for T3 and reapplies the widget after compatible nightly updates. Give it a few seconds, then refresh the page. In a [devcontainer](#devcontainers), forward ports 3773 and 3774.
+   - **1. CLI** for the interactive widget on Linux or WSL. Run `t3` in a new Bash terminal. If T3 is open, refresh the tab.
+   - **2. Browser** for Chrome or Edge. Follow the [browser instructions](#browser-extension). Use the folder that the installer shows.
+   - **3. Theme** for a read-only widget on Linux or macOS. Select **t3-feierabend · Wiener Linien** in **Settings → Appearance**.
 
-Options 1 and 3 add a marked function to `~/.bashrc` so your usual `t3` command starts the helper. Your shell must load that file. The installer leaves T3’s executable untouched and stops if it finds an existing `t3` alias or function there. Rerun the same option to update. Before changing modes, uninstall the previous integration to avoid duplicate widgets.
+Options 1 and 3 add autostart to `~/.bashrc`. To remove autostart, select option 4.
 
-Already downloaded the project? Run `python3 setup_feierabend.py` from its root for the same menu.
+In a [devcontainer](#devcontainers), forward ports 3773 and 3774.
 
-## For Agents
-
-Point your agent at this README for a quick install. You can paste this into T3 Code.
+## For agents
 
 ```text
-Install t3-feierabend using this README. Check my setup and use the direct web integration if supported. Keep my current theme and connections. Verify that live departures load and tell me when to refresh the tab.
+Install t3-feierabend from this README. Use the CLI option if possible. Keep my theme and connections. Verify that live departures appear.
 ```
 
 ## Usage
