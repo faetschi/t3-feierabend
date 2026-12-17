@@ -28,8 +28,7 @@ AI saved you five minutes. Your tram left two minutes ago.
    - **1. CLI** for the interactive widget on Linux or WSL. Run `t3` in a new Bash terminal. If T3 is open, refresh the tab.
    - **2. Browser** for Chrome or Edge. Follow the [browser instructions](docs/manual-installation.md#browser-extension).
    - **3. Theme** for a read-only widget on Linux or macOS. Select **t3-feierabend · Wiener Linien** in **Settings → Appearance**.
-
-Options 1 and 3 set up autostart in `~/.bashrc`. To turn it off later, run the installer again and select **4. Disable**.
+   - **4. Disable** turns off automatic startup from options 1 and 3. Use it if you want `t3` to stop launching Feierabend in new Bash terminals. Feierabend stays installed.
 
 If you operate in a [devcontainer](#devcontainers), forward ports 3773 and 3774.
 
